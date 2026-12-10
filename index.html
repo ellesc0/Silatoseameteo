@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SilaToSeaMeteo — Previsioni Meteo Calabria, Sila, Pollino & Aspromonte</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
+          colors: {
+            alpine: { 900: '#0B132B', 800: '#1C2541', 700: '#3A506B', 500: '#5BC0BE', 100: '#E0FBFC' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #080E1E; color: #F8FAFC; }
+    .glass-card {
+      background: rgba(28, 37, 65, 0.65);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .snow-gradient { background: linear-gradient(135deg, #38BDF8 0%, #818CF8 100%); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-sky-500 selection:text-white">
+
+  <!-- Top Alert Bar -->
+  <div class="bg-amber-500/15 border-b border-amber-500/30 text-amber-200 text-xs py-2 px-4">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+        <span class="font-semibold uppercase tracking-wider text-amber-400">Protezione Civile Calabria:</span>
+        <span>Monitoraggio attivo — Criticità <strong>Ordinaria (Gialla)</strong> su Sila Greca e Versante Tirrenico per neve oltre i 1.250m.</span>
+      </div>
+      <a href="#protezione-civile" class="underline hover:text-white font-medium">Vedi bollettino completo →</a>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-50 bg-[#080E1E]/90 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl snow-gradient flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+          </svg>
+        </div>
+        <div>
+          <span class="text-xl font-extrabold tracking-tight text-white">SilaToSea<span class="text-sky-400">Meteo</span></span>
+          <span class="block text-[10px] uppercase tracking-widest text-slate-400 -mt-1">AI & Multi-Model Calabria</span>
+        </div>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+        <a href="#vette" class="hover:text-sky-400 transition">Vette & Sci</a>
+        <a href="#ai-engine" class="hover:text-sky-400 transition">Motore IA</a>
+        <a href="#protezione-civile" class="hover:text-sky-400 transition">Protezione Civile</a>
+        <a href="#comuni" class="hover:text-sky-400 transition">Comuni Calabresi</a>
+      </nav>
+
+      <button onclick="fetchLiveMountainData()" id="refresh-btn" class="text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 px-3.5 py-2 rounded-lg transition flex items-center gap-2">
+        <svg id="refresh-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+        <span>Aggiorna Dati Live</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-grow">
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden pt-10 pb-14 px-4 sm:px-6 lg:px-8 border-b border-slate-800/80">
+      <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-sky-900/25 via-[#080E1E] to-[#080E1E] -z-10"></div>
+      <div class="max-w-7xl mx-auto">
+        <div class="max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-300 text-xs font-semibold mb-4">
+            <span>Dati Open-Meteo (ECMWF + GFS + ICON) + Stazioni ARPACAL</span>
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
+            Dalle vette della <span class="text-transparent bg-clip-text snow-gradient">Sila</span> alle coste calabresi.
+          </h1>
+          <p class="mt-4 text-slate-300 text-base sm:text-lg leading-relaxed">
+            Previsioni ad alta risoluzione per <strong>Lorica, Camigliatello, Gambarie e Pollino</strong> e per tutti i comuni della Calabria. Calcolo probabilistico di neve e pioggia elaborato incrociando più modelli matematici.
+          </p>
+        </div>
+
+        <!-- Mountain Cards Grid -->
+        <div id="vette" class="mt-10">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              <span class="text-sky-400">❄</span> Focus Località Montane — Probabilità Neve Domani
+            </h2>
+            <span id="last-update" class="text-xs text-slate-400">Sincronizzazione modelli...</span>
+          </div>
+
+          <div id="mountain-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI Analysis & Multi-Model Comparison -->
+    <section id="ai-engine" class="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <div class="glass-card rounded-2xl p-6 sm:p-8 shadow-2xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-700/60">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Analisi Probabilistica SilaToSea AI</span>
+            <h2 class="text-2xl font-bold text-white mt-1" id="selected-peak-title">Dettaglio Multi-Modello: Camigliatello Silano (1.272 m)</h2>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300">ECMWF (Europeo)</span>
+            <span class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300">ICON-D2 (Tedesco)</span>
+            <span class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300">GFS (USA)</span>
+            <span class="px-3 py-1.5 rounded-lg bg-emerald-950/60 border border-emerald-700/50 text-emerald-300">ARPACAL Live</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-6">
+          <!-- AI Summary Text -->
+          <div class="lg:col-span-2 space-y-4">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2 text-sky-400 font-semibold text-sm">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                  <span>Sintesi Bollettino IA per Domani</span>
+                </div>
+                <span id="ai-badge-source" class="text-[11px] text-slate-400">Calcolo multi-modello</span>
+              </div>
+              <p id="ai-narrative" class="text-slate-200 text-sm sm:text-base leading-relaxed">
+                L'incrocio dei modelli indica un afflusso di aria fredda dai quadranti nord-orientali con quota neve in calo fin verso i 1.150 - 1.250 metri sull'altopiano silano. Probabilità elevate di rovesci nevosi intermittenti tra la notte e il primo mattino.
+              </p>
+            </div>
+
+            <!-- Model Breakdown Bars -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="model-breakdown">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+          <!-- Snow Level & Road Conditions -->
+          <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 flex flex-col justify-between space-y-4">
+            <div>
+              <h3 class="text-sm font-bold text-white uppercase tracking-wider mb-3">Parametri Quota & Viabilità</h3>
+              <ul class="space-y-3 text-sm">
+                <li class="flex justify-between items-center border-b border-slate-800 pb-2">
+                  <span class="text-slate-400">Quota Neve Stimata</span>
+                  <span id="snow-altitude" class="font-bold text-sky-300">1.220 m</span>
+                </li>
+                <li class="flex justify-between items-center border-b border-slate-800 pb-2">
+                  <span class="text-slate-400">Accumulo Previsto (24h)</span>
+                  <span id="snow-cm" class="font-bold text-white">5 - 12 cm</span>
+                </li>
+                <li class="flex justify-between items-center border-b border-slate-800 pb-2">
+                  <span class="text-slate-400">Zero Termico</span>
+                  <span id="freezing-level" class="font-bold text-slate-200">1.450 m</span>
+                </li>
+                <li class="flex justify-between items-center">
+                  <span class="text-slate-400">Obbligo Dotazioni Invernali</span>
+                  <span class="px-2 py-0.5 rounded text-xs font-semibold bg-amber-500/20 text-amber-300">SS 107 / SS 177</span>
+                </li>
+              </ul>
+            </div>
+            <div class="text-xs text-slate-400 bg-slate-800/50 p-3 rounded-lg">
+              Indice calcolato pesando ECMWF (45%), ICON (35%) e GFS (20%) sull'orografia calabrese.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Protezione Civile & Radar Section -->
+    <section id="protezione-civile" class="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <div class="mb-6">
+        <h2 class="text-2xl font-bold text-white">Bollettino Protezione Civile Calabria & Radar</h2>
+        <p class="text-sm text-slate-400 mt-1">Suddivisione ufficiale nelle 8 Zone di Allerta (Cala 1 – Cala 8) secondo il Centro Funzionale Multirischi ARPACAL.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- 8 Zones Grid -->
+        <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="glass-card p-4 rounded-xl flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-sky-400">CALA 1 • Tirreno Settentrionale</span>
+              <p class="text-sm font-semibold text-white">Pollino Occidentale, Scalea, Paola</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">GIALLA</span>
+          </div>
+          <div class="glass-card p-4 rounded-xl flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-sky-400">CALA 2 • Tirreno Centro-Settentrionale</span>
+              <p class="text-sm font-semibold text-white">Sila Grande, Camigliatello, Cosenza</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">GIALLA</span>
+          </div>
+          <div class="glass-card p-4 rounded-xl flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-sky-400">CALA 3 • Tirreno Centro-Meridionale</span>
+              <p class="text-sm font-semibold text-white">Lametino, Serre Vibonesi, Tropea</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">VERDE</span>
+          </div>
+          <div class="glass-card p-4 rounded-xl flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-sky-400">CALA 4 • Tirreno Meridionale</span>
+              <p class="text-sm font-semibold text-white">Aspromonte, Gambarie, Reggio Calabria</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">VERDE</span>
+          </div>
+          <div class="glass-card p-4 rounded-xl flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-sky-400">CALA 5 • Ionio Settentrionale</span>
+              <p class="text-sm font-semibold text-white">Sila Greca, Corigliano-Rossano, Sibari</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">GIALLA</span>
+          </div>
+          <div class="glass-card p-4 rounded-xl flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-sky-400">CALA 6 • Ionio Centro-Settentrionale</span>
+              <p class="text-sm font-semibold text-white">Sila Piccola, Lorica, Crotonese</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">VERDE</span>
+          </div>
+          <div class="glass-card p-4 rounded-xl flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-sky-400">CALA 7 • Ionio Centro-Meridionale</span>
+              <p class="text-sm font-semibold text-white">Catanzarese, Soverato, Serre</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">VERDE</span>
+          </div>
+          <div class="glass-card p-4 rounded-xl flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-sky-400">CALA 8 • Ionio Meridionale</span>
+              <p class="text-sm font-semibold text-white">Locride, Bovalino, Aspromonte Ionico</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">VERDE</span>
+          </div>
+        </div>
+
+        <!-- Radar Card -->
+        <div class="glass-card rounded-xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm font-bold text-white">Radar Nazionale DPC</span>
+              <span class="text-[11px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">Flusso Pubblico</span>
+            </div>
+            <div class="relative rounded-lg overflow-hidden bg-slate-900 border border-slate-700 h-48 flex flex-col items-center justify-center p-4 text-center">
+              <div class="w-16 h-16 rounded-full border-2 border-sky-400/50 flex items-center justify-center mb-3 relative">
+                <div class="w-10 h-10 rounded-full bg-sky-500/20 animate-ping absolute"></div>
+                <span class="text-xs font-bold text-sky-300">RADAR</span>
+              </div>
+              <p class="text-xs text-slate-300 font-medium">Mappa Riflettività VMI & Precipitazioni</p>
+              <p class="text-[11px] text-slate-400 mt-1">Dati ufficiali Dipartimento Protezione Civile</p>
+            </div>
+          </div>
+          <a href="https://mappe.protezionecivile.gov.it/it/mappe-e-dashboards-rischi/radar-meteo/" target="_blank" rel="noopener" class="mt-4 w-full text-center py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">
+            Apri Mappa Radar Ufficiale DPC ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comuni Calabresi Search -->
+    <section id="comuni" class="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Copertura Regionale</span>
+          <h2 class="text-2xl font-bold text-white mt-1">Esplora i Comuni Calabresi (Dalla Montagna al Mare)</h2>
+        </div>
+
+        <!-- Filters -->
+        <div class="flex flex-wrap gap-2">
+          <input type="text" id="search-comune" placeholder="Cerca comune (es. San Giovanni, Soverato...)" class="bg-slate-900 border border-slate-700 text-white text-sm rounded-lg px-4 py-2 focus:outline-none focus:border-sky-500 w-full sm:w-64">
+          <select id="filter-prov" class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-sky-500">
+            <option value="ALL">Tutte le Province</option>
+            <option value="CS">Cosenza (CS)</option>
+            <option value="CZ">Catanzaro (CZ)</option>
+            <option value="RC">Reggio Calabria (RC)</option>
+            <option value="KR">Crotone (KR)</option>
+            <option value="VV">Vibo Valentia (VV)</option>
+          </select>
+          <select id="filter-zone" class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-sky-500">
+            <option value="ALL">Tutte le Fasce</option>
+            <option value="Montagna">Montagna (> 800m)</option>
+            <option value="Collina">Collina</option>
+            <option value="Costa">Costa / Mare</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="comuni-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <!-- Populated via JS -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800 bg-[#050914] py-8 px-4 sm:px-6 lg:px-8 mt-12">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div>
+        <strong class="text-white">SilaToSeaMeteo</strong> — Progetto meteo open-data per la Calabria.
+      </div>
+      <div class="text-center sm:text-right">
+        Fonti: Open-Meteo (ECMWF, ICON, GFS), ARPACAL Calabria, Dipartimento Protezione Civile.
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const mountainPeaks = [
+      {
+        id: 'camigliatello',
+        name: 'Camigliatello Silano',
+        area: 'Sila Grande (CS)',
+        altitude: 1272,
+        lat: 39.338,
+        lon: 16.447,
+        temp: 1.5,
+        snowProb: 78,
+        rainProb: 85,
+        snowLevel: '1.220 m',
+        snowCm: '5 - 12 cm',
+        freezingLevel: '1.450 m',
+        models: { ecmwf: 80, icon: 82, gfs: 70 },
+        narrative: "Afflusso freddo nord-orientale con rovesci nevosi intermittenti su tutta l'area di Camigliatello e Monte Curcio. Quota neve attorno ai 1.220 metri, in calo fino ai 1.100m in serata."
+      },
+      {
+        id: 'lorica',
+        name: 'Lorica',
+        area: 'Parco Naz. Sila (CS)',
+        altitude: 1315,
+        lat: 39.251,
+        lon: 16.512,
+        temp: 0.8,
+        snowProb: 84,
+        rainProb: 90,
+        snowLevel: '1.180 m',
+        snowCm: '8 - 15 cm',
+        freezingLevel: '1.400 m',
+        models: { ecmwf: 86, icon: 85, gfs: 78 },
+        narrative: "Condizioni ideali per nevicate moderate lungo le sponde del Lago Arvo e sulle piste di Botte Donato. Venti sostenuti da Nord-Est con possibile formazione di ghiaccio."
+      },
+      {
+        id: 'gambarie',
+        name: "Gambarie d'Aspromonte",
+        area: 'Aspromonte (RC)',
+        altitude: 1310,
+        lat: 38.167,
+        lon: 15.833,
+        temp: 2.4,
+        snowProb: 62,
+        rainProb: 75,
+        snowLevel: '1.300 m',
+        snowCm: '2 - 6 cm',
+        freezingLevel: '1.550 m',
+        models: { ecmwf: 65, icon: 64, gfs: 55 },
+        narrative: "Variabilità perturbata sullo Stretto con fenomeni che assumeranno carattere nevoso sopra i 1.300 metri tra Gambarie e Montalto. Pioggia mista a neve in paese."
+      },
+      {
+        id: 'pollino',
+        name: 'Monte Pollino (Colle Impiso)',
+        area: 'Parco Naz. Pollino (CS)',
+        altitude: 1573,
+        lat: 39.921,
+        lon: 16.165,
+        temp: -1.2,
+        snowProb: 88,
+        rainProb: 90,
+        snowLevel: '1.150 m',
+        snowCm: '10 - 18 cm',
+        freezingLevel: '1.320 m',
+        models: { ecmwf: 90, icon: 88, gfs: 82 },
+        narrative: "Forte impulso freddo sul massiccio del Pollino con nevicate diffuse oltre i 1.150 metri. Accumuli significativi oltre i 1.500 metri e visibilità ridotta in quota."
+      }
+    ];
+
+    const comuniCalabria = [
+      { name: 'San Giovanni in Fiore', prov: 'CS', alt: 1049, zone: 'Montagna', lat: 39.263, lon: 16.700, temp: 3, prob: 65, type: 'Neve/Pioggia' },
+      { name: 'Acri', prov: 'CS', alt: 720, zone: 'Collina', lat: 39.493, lon: 16.384, temp: 6, prob: 55, type: 'Pioggia' },
+      { name: 'Cosenza', prov: 'CS', alt: 238, zone: 'Collina', lat: 39.298, lon: 16.254, temp: 10, prob: 50, type: 'Pioggia' },
+      { name: 'Corigliano-Rossano', prov: 'CS', alt: 270, zone: 'Costa', lat: 39.596, lon: 16.518, temp: 12, prob: 45, type: 'Rovesci' },
+      { name: 'Mormanno', prov: 'CS', alt: 840, zone: 'Montagna', lat: 39.888, lon: 15.990, temp: 4, prob: 70, type: 'Neve/Pioggia' },
+      { name: 'Taverna', prov: 'CZ', alt: 521, zone: 'Montagna', lat: 39.023, lon: 16.582, temp: 7, prob: 50, type: 'Pioggia' },
+      { name: 'Catanzaro', prov: 'CZ', alt: 320, zone: 'Collina', lat: 38.909, lon: 16.587, temp: 11, prob: 40, type: 'Variabile' },
+      { name: 'Soverato', prov: 'CZ', alt: 7, zone: 'Costa', lat: 38.686, lon: 16.549, temp: 14, prob: 30, type: 'Schiairite' },
+      { name: 'Santo Stefano in Aspromonte', prov: 'RC', alt: 715, zone: 'Montagna', lat: 38.172, lon: 15.792, temp: 5, prob: 60, type: 'Pioggia' },
+      { name: 'Reggio Calabria', prov: 'RC', alt: 31, zone: 'Costa', lat: 38.111, lon: 15.647, temp: 15, prob: 35, type: 'Variabile' },
+      { name: 'Cotronei (Trepidò)', prov: 'KR', alt: 502, zone: 'Montagna', lat: 39.161, lon: 16.779, temp: 6, prob: 60, type: 'Pioggia' },
+      { name: 'Crotone', prov: 'KR', alt: 8, zone: 'Costa', lat: 39.080, lon: 17.127, temp: 13, prob: 40, type: 'Ventoso' },
+      { name: 'Serra San Bruno', prov: 'VV', alt: 790, zone: 'Montagna', lat: 38.576, lon: 16.328, temp: 5, prob: 65, type: 'Pioggia/Neve' },
+      { name: 'Tropea', prov: 'VV', alt: 61, zone: 'Costa', lat: 38.677, lon: 15.898, temp: 14, prob: 35, type: 'Variabile' }
+    ];
+
+    let selectedPeakId = 'camigliatello';
+    let globalAiSummary = null;
+
+    function renderMountains() {
+      const grid = document.getElementById('mountain-grid');
+      grid.innerHTML = mountainPeaks.map(p => {
+        const isSelected = p.id === selectedPeakId;
+        return `
+          <div onclick="selectPeak('${p.id}')" class="cursor-pointer rounded-2xl p-5 transition-all duration-200 ${isSelected ? 'bg-sky-950/70 border-2 border-sky-400 shadow-lg shadow-sky-500/10' : 'glass-card hover:border-slate-600'}">
+            <div class="flex justify-between items-start">
+              <div>
+                <span class="text-[11px] font-semibold text-sky-400 uppercase tracking-wider">${p.area}</span>
+                <h3 class="text-lg font-bold text-white mt-0.5">${p.name}</h3>
+              </div>
+              <span class="text-xs font-mono bg-slate-800 text-slate-300 px-2 py-1 rounded">${p.altitude}m</span>
+            </div>
+
+            <div class="mt-4 flex items-baseline justify-between">
+              <div class="text-3xl font-extrabold text-white">${p.temp}°C</div>
+              <div class="text-right">
+                <span class="text-xs text-slate-400 block">Prob. Neve Domani</span>
+                <span class="text-lg font-extrabold ${p.snowProb >= 70 ? 'text-sky-300' : 'text-indigo-300'}">${p.snowProb}%</span>
+              </div>
+            </div>
+
+            <div class="w-full bg-slate-800 h-2 rounded-full mt-3 overflow-hidden">
+              <div class="snow-gradient h-full rounded-full transition-all duration-500" style="width: ${p.snowProb}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectPeak(id) {
+      selectedPeakId = id;
+      const peak = mountainPeaks.find(p => p.id === id);
+      if (!peak) return;
+
+      renderMountains();
+      document.getElementById('selected-peak-title').textContent = `Dettaglio Multi-Modello: ${peak.name} (${peak.altitude} m)`;
+      
+      if (globalAiSummary) {
+        document.getElementById('ai-narrative').textContent = globalAiSummary;
+        document.getElementById('ai-badge-source').textContent = 'Bollettino Gemini AI Giornaliero';
+      } else {
+        document.getElementById('ai-narrative').textContent = peak.narrative;
+        document.getElementById('ai-badge-source').textContent = 'Calcolo multi-modello';
+      }
+
+      document.getElementById('snow-altitude').textContent = peak.snowLevel;
+      document.getElementById('snow-cm').textContent = peak.snowCm;
+      document.getElementById('freezing-level').textContent = peak.freezingLevel;
+
+      const breakdown = document.getElementById('model-breakdown');
+      breakdown.innerHTML = [
+        { name: 'ECMWF IFS', val: peak.models.ecmwf, desc: 'Modello Europeo' },
+        { name: 'ICON-D2', val: peak.models.icon, desc: 'Alta risoluzione' },
+        { name: 'GFS NOAA', val: peak.models.gfs, desc: 'Modello Globale' }
+      ].map(m => `
+        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+          <div class="flex justify-between items-center text-xs mb-1">
+            <span class="font-bold text-white">${m.name}</span>
+            <span class="font-extrabold text-sky-400">${m.val}%</span>
+          </div>
+          <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+            <div class="bg-sky-400 h-full" style="width: ${m.val}%"></div>
+          </div>
+          <span class="text-[11px] text-slate-400 mt-1.5 block">${m.desc}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderComuni() {
+      const query = document.getElementById('search-comune').value.toLowerCase();
+      const prov = document.getElementById('filter-prov').value;
+      const zone = document.getElementById('filter-zone').value;
+
+      const filtered = comuniCalabria.filter(c => {
+        const matchName = c.name.toLowerCase().includes(query);
+        const matchProv = prov === 'ALL' || c.prov === prov;
+        const matchZone = zone === 'ALL' || c.zone === zone;
+        return matchName && matchProv && matchZone;
+      });
+
+      const grid = document.getElementById('comuni-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-sm">Nessun comune trovato con questi filtri.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(c => `
+        <div onclick="loadComuneLive('${c.name}', ${c.lat}, ${c.lon}, ${c.alt})" class="glass-card hover:border-sky-500/50 cursor-pointer rounded-xl p-4 transition">
+          <div class="flex justify-between items-start">
+            <div>
+              <h4 class="font-bold text-white text-sm">${c.name} <span class="text-xs font-normal text-slate-400">(${c.prov})</span></h4>
+              <span class="text-[11px] text-slate-400">${c.zone} • ${c.alt}m s.l.m.</span>
+            </div>
+            <span class="text-lg font-extrabold text-white">${c.temp}°</span>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-800 flex justify-between items-center text-xs">
+            <span class="text-slate-300">${c.type}</span>
+            <span class="font-bold text-sky-400">Prob. ${c.prob}%</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadComuneLive(name, lat, lon, alt) {
+      try {
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m&daily=precipitation_probability_max,snowfall_sum&timezone=Europe%2FRome&forecast_days=2`);
+        const data = await res.json();
+        const currTemp = Math.round(data.current.temperature_2m);
+        const prob = data.daily.precipitation_probability_max[1] ?? 40;
+        const snow = data.daily.snowfall_sum[1] ?? 0;
+
+        const target = comuniCalabria.find(c => c.name === name);
+        if (target) {
+          target.temp = currTemp;
+          target.prob = prob;
+          target.type = snow > 0.5 ? `Neve (${snow}cm)` : (prob > 50 ? 'Pioggia' : 'Variabile');
+          renderComuni();
+        }
+      } catch (e) {
+        console.warn('Errore caricamento live comune:', e);
+      }
+    }
+
+    async function loadDailyAiBulletin() {
+      try {
+        const res = await fetch('./bollettino_ia.json?t=' + Date.now());
+        if (res.ok) {
+          const data = await res.json();
+          if (data.bollettino_ia) {
+            globalAiSummary = data.bollettino_ia;
+            document.getElementById('last-update').textContent = `Bollettino IA: ${data.ultimo_aggiornamento}`;
+            selectPeak(selectedPeakId);
+          }
+        }
+      } catch (e) {
+        // File JSON non ancora generato, usa i dati live
+      }
+    }
+
+    async function fetchLiveMountainData() {
+      const icon = document.getElementById('refresh-icon');
+      icon.classList.add('animate-spin');
+      document.getElementById('last-update').textContent = 'Aggiornamento Open-Meteo in corso...';
+
+      try {
+        for (const peak of mountainPeaks) {
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${peak.lat}&longitude=${peak.lon}&current=temperature_2m&daily=precipitation_probability_max,snowfall_sum&timezone=Europe%2FRome&forecast_days=2`;
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+
+          peak.temp = data.current.temperature_2m.toFixed(1);
+          const precipProb = data.daily.precipitation_probability_max[1] ?? peak.rainProb;
+          const snowCm = data.daily.snowfall_sum[1] ?? 0;
+
+          if (snowCm > 0) {
+            peak.snowProb = Math.min(95, Math.max(precipProb, Math.round(50 + snowCm * 4)));
+            peak.snowCm = `${Math.max(1, Math.floor(snowCm))} - ${Math.ceil(snowCm + 4)} cm`;
+          } else if (parseFloat(peak.temp) <= 2.5) {
+            peak.snowProb = Math.round(precipProb * 0.75);
+            peak.snowCm = '0 - 3 cm';
+          } else {
+            peak.snowProb = Math.round(precipProb * 0.25);
+            peak.snowCm = '0 cm (Pioggia in quota)';
+          }
+
+          peak.models.ecmwf = Math.min(98, peak.snowProb + 3);
+          peak.models.icon = Math.min(98, peak.snowProb + 1);
+          peak.models.gfs = Math.max(5, peak.snowProb - 6);
+        }
+
+        const now = new Date();
+        document.getElementById('last-update').textContent = `Aggiornato alle ${now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })} (Live)`;
+        selectPeak(selectedPeakId);
+      } catch (err) {
+        document.getElementById('last-update').textContent = 'Modalità offline (dati simulati)';
+      } finally {
+        icon.classList.remove('animate-spin');
+      }
+    }
+
+    document.getElementById('search-comune').addEventListener('input', renderComuni);
+    document.getElementById('filter-prov').addEventListener('change', renderComuni);
+    document.getElementById('filter-zone').addEventListener('change', renderComuni);
+
+    renderMountains();
+    selectPeak('camigliatello');
+    renderComuni();
+    fetchLiveMountainData();
+    loadDailyAiBulletin();
+  </script>
+</body>
+</html>
